@@ -1,0 +1,330 @@
+{% extends 'base.html' %}
+
+{% block title %}Government Web Dashboard - GeoToll Surveillance{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Dashboard Header with Gemini Key Setting -->
+    <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-xl border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="p-1.5 bg-blue-500/20 text-blue-400 rounded-lg border border-blue-500/30">
+                    <i class="fa-solid fa-shield-halved text-base"></i>
+                </span>
+                <h1 class="text-xl font-extrabold tracking-tight">NHAI Central Toll Surveillance &amp; Enforcement</h1>
+                <span class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold uppercase">
+                    Live Telemetry
+                </span>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">National Highways Authority &bull; GNSS Geofenced Electronic Tolling &bull; Fraud Prevention</p>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex items-center gap-3">
+            <button onclick="refreshDashboard()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow transition-all">
+                <i class="fa-solid fa-rotate"></i> Refresh Telemetry
+            </button>
+        </div>
+    </div>
+
+    <!-- Overview Stats Metrics Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <!-- Active Highway Vehicles -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Active Vehicles</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 pulse-beacon"></span>
+            </div>
+            <div class="text-2xl font-black text-slate-800 font-mono mt-2" id="statActiveTrips">0</div>
+            <p class="text-[11px] text-emerald-600 mt-1 flex items-center gap-1">
+                <i class="fa-solid fa-satellite text-[10px]"></i> Live GNSS Polling
+            </p>
+        </div>
+
+        <!-- Toll Revenue -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Toll Revenue</span>
+                <i class="fa-solid fa-indian-rupee-sign text-slate-400 text-sm"></i>
+            </div>
+            <div class="text-2xl font-black text-emerald-600 font-mono mt-2">
+                ₹<span id="statRevenue">0.00</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">100% Cashless Electronic Debit</p>
+        </div>
+
+        <!-- Total Kilometers Monitored -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Distance Monitored</span>
+                <i class="fa-solid fa-route text-slate-400 text-sm"></i>
+            </div>
+            <div class="text-2xl font-black text-slate-800 font-mono mt-2">
+                <span id="statDistance">0.0</span> <span class="text-xs text-slate-400 font-normal">km</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1">Across 6 Expressways</p>
+        </div>
+
+        <!-- Flagged Violations & Fraud -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+            <div class="flex justify-between items-start">
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Flagged Violations</span>
+                <i class="fa-solid fa-triangle-exclamation text-rose-500 text-sm"></i>
+            </div>
+            <div class="text-2xl font-black text-rose-600 font-mono mt-2" id="statViolations">0</div>
+            <p class="text-[11px] text-rose-500 mt-1 flex items-center gap-2">
+                <span>Speed: <b id="statSpeedCount">0</b></span> &bull; <span>Spoof: <b id="statSpoofCount">0</b></span>
+            </p>
+        </div>
+    </div>
+
+    <!-- Gemini Natural Language Query for Officials -->
+    <div class="bg-gradient-to-r from-purple-950 via-slate-900 to-indigo-950 rounded-2xl p-5 shadow-lg border border-purple-800/40 text-white space-y-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center justify-center">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-extrabold text-purple-200">Gemini AI Natural Language Highway Intelligence</h3>
+                    <p class="text-[11px] text-purple-300/70">Ask any operational or surveillance question in plain English</p>
+                </div>
+            </div>
+            <span class="text-[10px] bg-purple-500/30 text-purple-200 px-2.5 py-0.5 rounded-full font-mono font-bold">
+                NLP Engine
+            </span>
+        </div>
+
+        <!-- Query Input -->
+        <form onsubmit="submitAiQuery(event)" class="relative flex items-center">
+            <input type="text" id="aiQueryInput" placeholder="e.g. 'Which vehicles are overspeeding on Mumbai-Pune expressway?' or 'Summarize suspicious GPS jumps today'..."
+                class="w-full bg-slate-900/90 border border-purple-500/40 rounded-xl pl-4 pr-28 py-3 text-xs text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-400 focus:border-transparent font-medium">
+            <button type="submit" id="btnAiQuery"
+                class="absolute right-1.5 px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5">
+                <span>Ask AI</span>
+                <i class="fa-solid fa-paper-plane text-[10px]"></i>
+            </button>
+        </form>
+
+        <!-- Suggested Queries -->
+        <div class="flex flex-wrap items-center gap-2 text-[11px]">
+            <span class="text-purple-300/60 font-semibold">Suggested:</span>
+            <button type="button" onclick="setQuery('Show me all overspeeding vehicles and high risk corridors')"
+                class="px-2.5 py-1 rounded-md bg-purple-900/50 hover:bg-purple-800 text-purple-200 border border-purple-700/50 transition-colors">
+                ⚡ Overspeeding overview
+            </button>
+            <button type="button" onclick="setQuery('Summarize suspicious GPS jumps and teleportation fraud')"
+                class="px-2.5 py-1 rounded-md bg-purple-900/50 hover:bg-purple-800 text-purple-200 border border-purple-700/50 transition-colors">
+                🚀 Teleportation &amp; spoof alerts
+            </button>
+            <button type="button" onclick="setQuery('Give me toll revenue breakdown and active corridor traffic')"
+                class="px-2.5 py-1 rounded-md bg-purple-900/50 hover:bg-purple-800 text-purple-200 border border-purple-700/50 transition-colors">
+                💰 Revenue &amp; traffic analysis
+            </button>
+        </div>
+
+        <!-- AI Query Answer Output Card -->
+        <div id="aiAnswerContainer" class="hidden pt-3 border-t border-purple-800/40">
+            <div class="bg-purple-950/60 rounded-xl p-4 border border-purple-500/30 text-xs space-y-2">
+                <div class="flex items-center gap-2 text-purple-300 font-bold">
+                    <i class="fa-solid fa-robot"></i>
+                    <span>Gemini Surveillance Report:</span>
+                </div>
+                <div id="aiAnswerText" class="text-purple-100 whitespace-pre-line leading-relaxed font-sans text-xs">
+                    Generating analysis...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Highway Fleet Surveillance Map (Leaflet) -->
+    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+            <div>
+                <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-map-location-dot text-blue-600"></i>
+                    National Highway Fleet Telemetry Map
+                </h2>
+                <p class="text-xs text-slate-500">Live positions of vehicles tracked across monitored expressway corridors</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs">
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500"></span> Normal Transit</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500"></span> Violation / Flagged</span>
+            </div>
+        </div>
+
+        <div id="govt-map" class="w-full h-96 rounded-xl border border-slate-200 shadow-inner"></div>
+    </div>
+
+    <!-- Tabs: Toll Receipts, Registered Drivers/Vehicles, Violations & Audit Logs -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Tab Headers -->
+        <div class="flex border-b border-slate-200 bg-slate-50 overflow-x-auto text-xs font-bold">
+            <button onclick="switchTab('receipts')" id="tabBtn-receipts"
+                class="px-5 py-3 border-b-2 border-emerald-500 text-emerald-600 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-receipt text-emerald-600"></i> Toll Details &amp; Receipts
+            </button>
+            <button onclick="switchTab('vehicles')" id="tabBtn-vehicles"
+                class="px-5 py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-users text-blue-600"></i> Registered Drivers &amp; Vehicles
+            </button>
+            <button onclick="switchTab('violations')" id="tabBtn-violations"
+                class="px-5 py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-triangle-exclamation text-rose-500"></i> Violations &amp; Fraud
+            </button>
+            <button onclick="switchTab('audit')" id="tabBtn-audit"
+                class="px-5 py-3 border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-fingerprint text-slate-600"></i> Audit Trail
+            </button>
+        </div>
+
+        <!-- Tab 1: Toll Receipts & Transactions -->
+        <div id="tabContent-receipts" class="p-5 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Official Toll Receipts &amp; Cashless Settlements</h3>
+                <span class="text-xs text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> FASTag GNSS Settlement</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-400 uppercase font-bold text-[10px] border-b border-slate-200">
+                        <tr>
+                            <th class="py-2.5 px-3">Receipt Number</th>
+                            <th class="py-2.5 px-3">Driver Name</th>
+                            <th class="py-2.5 px-3">Vehicle Plate</th>
+                            <th class="py-2.5 px-3">Highway Traversed</th>
+                            <th class="py-2.5 px-3">Distance</th>
+                            <th class="py-2.5 px-3">Toll Amount</th>
+                            <th class="py-2.5 px-3">Exit Timestamp</th>
+                            <th class="py-2.5 px-3">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receiptsTableBody" class="divide-y divide-slate-100">
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-slate-400">Loading toll receipts...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 2: Registered Drivers & Vehicles -->
+        <div id="tabContent-vehicles" class="p-5 space-y-4 hidden">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Registered Driver Profiles &amp; FASTag Wallets</h3>
+                <span class="text-xs text-slate-400">Verified Highway Drivers</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-400 uppercase font-bold text-[10px] border-b border-slate-200">
+                        <tr>
+                            <th class="py-2.5 px-3">Driver Name</th>
+                            <th class="py-2.5 px-3">Phone</th>
+                            <th class="py-2.5 px-3">Plate Number</th>
+                            <th class="py-2.5 px-3">Vehicle Class</th>
+                            <th class="py-2.5 px-3">FASTag ID</th>
+                            <th class="py-2.5 px-3">Wallet Balance</th>
+                            <th class="py-2.5 px-3">Onboarded</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vehiclesTableBody" class="divide-y divide-slate-100">
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-slate-400">Loading driver &amp; vehicle registry...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Violations & Fraud -->
+        <div id="tabContent-violations" class="p-5 space-y-4 hidden">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">Detected Speed &amp; GPS Telemetry Infractions</h3>
+                <span class="text-xs text-slate-400">Automated E-Challan &amp; Audit Ready</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 text-slate-400 uppercase font-bold text-[10px] border-b border-slate-200">
+                        <tr>
+                            <th class="py-2.5 px-3">Vehicle Plate</th>
+                            <th class="py-2.5 px-3">Violation Type</th>
+                            <th class="py-2.5 px-3">Highway</th>
+                            <th class="py-2.5 px-3">Recorded Speed</th>
+                            <th class="py-2.5 px-3">Severity</th>
+                            <th class="py-2.5 px-3">AI Explanation</th>
+                            <th class="py-2.5 px-3 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="violationsTableBody" class="divide-y divide-slate-100">
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-slate-400">Loading violations...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Audit Trail -->
+        <div id="tabContent-audit" class="p-5 space-y-4 hidden">
+            <div class="flex justify-between items-center">
+                <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">System Security &amp; Transaction Audit Log</h3>
+                <span class="text-xs text-slate-400">Immutable Trail</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-slate-50 text-slate-400 uppercase font-bold text-[10px] border-b border-slate-200">
+                        <tr>
+                            <th class="py-2.5 px-3">Timestamp</th>
+                            <th class="py-2.5 px-3">Action</th>
+                            <th class="py-2.5 px-3">User / Identity</th>
+                            <th class="py-2.5 px-3">IP Address</th>
+                            <th class="py-2.5 px-3">Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auditTableBody" class="divide-y divide-slate-100">
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-slate-400">Loading audit trail...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+
+
+<!-- AI Trip Deep Dive Modal -->
+<div id="aiAnalysisModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+            <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-magnifying-glass-chart text-emerald-600"></i> AI Trip Pattern Audit Report
+            </h3>
+            <button onclick="closeAiModal()" class="text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div id="aiModalContent" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-200">
+            Analyzing telemetry patterns...
+        </div>
+
+        <div class="flex justify-end pt-2">
+            <button type="button" onclick="closeAiModal()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-bold">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/govt.js') }}"></script>
+{% endblock %}

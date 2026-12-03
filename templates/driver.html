@@ -1,0 +1,584 @@
+{% extends 'base.html' %}
+
+{% block title %}Driver Portal - GeoToll GNSS{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+    <!-- Top Status & Wallet Bar -->
+    <div class="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-emerald-500 animate-ping"></span>
+                <h1 class="text-xl font-extrabold text-slate-800">Driver Console</h1>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                    <i class="fa-solid fa-satellite"></i> GNSS Tolling
+                </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Real-time GNSS positioning, automated expressway geofencing &amp; cashless FASTag tolling</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+            <!-- Vehicle Selector -->
+            <div class="flex-1 md:flex-none">
+                <label class="block text-[10px] font-bold uppercase text-slate-400">Active Vehicle</label>
+                <select id="vehicleSelect" class="bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    {% for v in vehicles %}
+                    <option value="{{ v.id }}" data-plate="{{ v.plate_number }}" data-type="{{ v.vehicle_type }}" data-balance="{{ v.balance }}">
+                        {{ v.plate_number }} ({{ v.vehicle_type|capitalize }}) - FASTag ₹{{ "%.2f"|format(v.balance) }}
+                    </option>
+                    {% else %}
+                    <option value="">No vehicles registered</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Quick Register Button -->
+            <button onclick="openVehicleModal()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors">
+                <i class="fa-solid fa-plus text-[10px]"></i> Register Vehicle
+            </button>
+        </div>
+    </div>
+
+    <!-- Mode Selector: Real-Time vs Demo Mode -->
+    <div class="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-4 text-white shadow-md border border-slate-700">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+                <span class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold flex items-center gap-1.5">
+                    <i class="fa-solid fa-sliders"></i> Travel Simulation &amp; GPS Mode
+                </span>
+                <p class="text-xs text-slate-300">Choose between live device GPS or interactive Demo Mode to input coordinates manually.</p>
+            </div>
+
+            <!-- Segmented Control Buttons -->
+            <div class="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-700">
+                <button type="button" id="btnDemoMode" onclick="setMode('demo')"
+                    class="px-4 py-2 rounded-lg text-xs font-bold transition-all bg-emerald-500 text-white shadow">
+                    <i class="fa-solid fa-gamepad mr-1"></i> Demo Mode (Manual Input)
+                </button>
+                <button type="button" id="btnRealMode" onclick="setMode('realtime')"
+                    class="px-4 py-2 rounded-lg text-xs font-bold transition-all text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-location-crosshairs mr-1"></i> Real-Time Device GPS
+                </button>
+            </div>
+        </div>
+
+        <!-- Demo Mode Input Box -->
+        <div id="demoControls" class="mt-4 pt-4 border-t border-slate-700/80 space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <i class="fa-solid fa-pen-to-square text-amber-400"></i> Enter Trip / GPS Coordinates Manually
+                </span>
+                <span class="text-[11px] text-slate-400 hidden sm:inline">Click anywhere on the map below or pick a preset</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1">Latitude</label>
+                    <input type="number" id="demoLat" step="0.0001" value="17.3850"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-400 font-mono font-bold focus:ring-1 focus:ring-emerald-400">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1">Longitude</label>
+                    <input type="number" id="demoLng" step="0.0001" value="78.4867"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-400 font-mono font-bold focus:ring-1 focus:ring-emerald-400">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1">Speed (km/h)</label>
+                    <input type="number" id="demoSpeed" value="85"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono font-bold focus:ring-1 focus:ring-emerald-400">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 mb-1">GPS Accuracy (m)</label>
+                    <input type="number" id="demoAccuracy" value="8"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono font-bold focus:ring-1 focus:ring-emerald-400">
+                </div>
+            </div>
+
+            <!-- Preset Scenarios -->
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+                <span class="text-[11px] text-slate-400 font-bold">Quick Presets:</span>
+                <button type="button" onclick="loadPreset(17.3850, 78.4867, 85, 'NH44 Hyderabad Entry')"
+                    class="bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded-md text-[11px] text-slate-200 font-medium transition-colors">
+                    📍 NH44 Hyderabad (85 km/h)
+                </button>
+                <button type="button" onclick="loadPreset(18.5204, 73.8567, 90, 'Mumbai-Pune Expressway')"
+                    class="bg-slate-700 hover:bg-slate-600 px-2.5 py-1 rounded-md text-[11px] text-slate-200 font-medium transition-colors">
+                    📍 Mumbai-Pune Exp (90 km/h)
+                </button>
+                <button type="button" onclick="loadPreset(17.2500, 78.4000, 142, 'Overspeeding Test')"
+                    class="bg-rose-900/60 hover:bg-rose-800 text-rose-200 border border-rose-700 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors">
+                    ⚡ High Speed Test (142 km/h)
+                </button>
+                <button type="button" onclick="loadPreset(19.5000, 75.0000, 45, 'Teleportation Jump Test')"
+                    class="bg-amber-900/60 hover:bg-amber-800 text-amber-200 border border-amber-700 px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors">
+                    🚀 Spoof Jump Test (Teleport)
+                </button>
+            </div>
+        </div>
+
+        <!-- Real-Time GPS Status Box -->
+        <div id="realtimeControls" class="mt-4 pt-4 border-t border-slate-700/80 hidden">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-beacon"></span>
+                    <span class="text-xs font-bold text-white">Live Geolocation Sensor Active</span>
+                </div>
+                <span id="gpsSignalStatus" class="text-xs text-slate-300 font-mono">Acquiring satellite lock...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Grid: Telemetry & Controls + Map -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Left Column: Destination Planner, Highway Detector & Active Trip Telemetry (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+
+            <!-- Where are you going? Destination & Route AI Planner -->
+            <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 rounded-2xl p-5 text-white shadow-lg border border-slate-700 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-700/80 pb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-white shadow">
+                            <i class="fa-solid fa-map-location-dot text-sm"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-extrabold text-white">Where are you going?</h2>
+                            <p class="text-[11px] text-slate-400">Select destination to find highways, blackspots &amp; food stops</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i> Gemini AI
+                    </span>
+                </div>
+
+                <!-- Start & Destination Inputs -->
+                <div class="space-y-3">
+                    <!-- Origin Display -->
+                    <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-xs">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-beacon"></span>
+                            <div>
+                                <span class="text-[10px] uppercase font-bold text-slate-400 block">Start / Real-time Origin</span>
+                                <span id="startCoordsDisplay" class="font-mono text-emerald-400 font-bold">17.3850° N, 78.4867° E</span>
+                            </div>
+                        </div>
+                        <span class="text-[10px] text-slate-400 bg-slate-800 px-2 py-1 rounded-md font-mono">GNSS Locked</span>
+                    </div>
+
+                    <!-- Destination Inputs -->
+                    <div class="space-y-2">
+                        <label class="block text-[11px] font-bold text-slate-300">
+                            Destination Place / City &amp; Coordinates
+                        </label>
+                        <input type="text" id="destName" placeholder="e.g. Kurnool, Bengaluru, Vijayawada, Pune..."
+                            class="w-full bg-slate-950/80 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-emerald-400 font-medium">
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <input type="number" id="destLat" step="0.0001" placeholder="Dest Latitude (e.g. 15.8281)"
+                                    class="w-full bg-slate-950/80 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-400 font-mono focus:outline-none focus:ring-1 focus:ring-emerald-400">
+                            </div>
+                            <div>
+                                <input type="number" id="destLng" step="0.0001" placeholder="Dest Longitude (e.g. 78.0373)"
+                                    class="w-full bg-slate-950/80 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-400 font-mono focus:outline-none focus:ring-1 focus:ring-emerald-400">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Destination Presets -->
+                    <div class="pt-1">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block mb-1.5">Quick Destination Presets:</span>
+                        <div class="flex flex-wrap gap-1.5">
+                            <button type="button" onclick="setDestination('Kurnool (NH44)', 15.8281, 78.0373)"
+                                class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-[11px] font-medium transition-colors border border-slate-700">
+                                📍 Kurnool
+                            </button>
+                            <button type="button" onclick="setDestination('Bengaluru (NH44)', 12.9716, 77.5946)"
+                                class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-[11px] font-medium transition-colors border border-slate-700">
+                                📍 Bengaluru
+                            </button>
+                            <button type="button" onclick="setDestination('Vijayawada (NH65)', 16.5062, 80.6480)"
+                                class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-[11px] font-medium transition-colors border border-slate-700">
+                                📍 Vijayawada
+                            </button>
+                            <button type="button" onclick="setDestination('Mysuru (BME)', 12.3500, 76.6800)"
+                                class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-[11px] font-medium transition-colors border border-slate-700">
+                                📍 Mysuru
+                            </button>
+                            <button type="button" onclick="setDestination('Pune (MPE)', 18.5204, 73.8567)"
+                                class="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-md text-[11px] font-medium transition-colors border border-slate-700">
+                                📍 Pune
+                            </button>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 block">💡 Or click anywhere on the map to set destination pin</span>
+                    </div>
+
+                    <!-- Single API Call Action Button -->
+                    <button type="button" id="btnPlanRoute" onclick="planTripRoute()"
+                        class="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-route"></i>
+                        <span>Find Highway Routes, Dangerous Spots &amp; Food (AI)</span>
+                    </button>
+                </div>
+
+                <!-- Route Selection Area (Appears when routes are retrieved) -->
+                <div id="routeSelectionContainer" class="hidden pt-3 border-t border-slate-700/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-list-check"></i> Select Your Highway Route:
+                        </span>
+                        <span id="routeCountBadge" class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-mono font-bold">Options</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300">Choose which highway you are going to. Select to initiate trip tracking:</p>
+                    
+                    <!-- Dynamic Route Cards -->
+                    <div id="routesList" class="space-y-2">
+                        <!-- Injected via JavaScript -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Highway Detection Card (Gemini AI) -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-sm">
+                            <i class="fa-solid fa-road"></i>
+                        </div>
+                        <h2 class="text-sm font-extrabold text-slate-800">Highway Geofence &amp; AI Detector</h2>
+                    </div>
+                    <span id="aiBadge" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-bold">
+                        <i class="fa-solid fa-satellite-dish"></i> GNSS Geofence AI
+                    </span>
+                </div>
+
+                <!-- Detected Highway Information Display -->
+                <div id="highwayInfoBox" class="space-y-3">
+                    <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+                        <span class="text-[10px] uppercase font-bold text-slate-400 block mb-0.5">Identified Expressway Corridor</span>
+                        <h3 id="hwName" class="text-base font-extrabold text-slate-800">Detecting corridor...</h3>
+                        <p id="hwLocation" class="text-xs text-slate-500 mt-0.5">Geofence polling...</p>
+
+                        <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-slate-200 text-center">
+                            <div>
+                                <span class="text-[10px] text-slate-400 block">Distance</span>
+                                <span id="hwDistance" class="text-xs font-bold text-slate-800 font-mono">0.0 km</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400 block">Speed Limit</span>
+                                <span id="hwSpeedLimit" class="text-xs font-bold text-slate-800 font-mono">100 km/h</span>
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-400 block">Toll Rate</span>
+                                <span id="hwRate" class="text-xs font-bold text-emerald-600 font-mono">₹2.40/km</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Geofence Status Badge -->
+                    <div id="hwStatusBadge" class="flex items-center justify-between p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <span id="hwStatusText">Vehicle is on Highway Corridor</span>
+                        </span>
+                        <span class="text-[10px] bg-emerald-200/60 px-2 py-0.5 rounded font-bold uppercase">Ready</span>
+                    </div>
+
+                    <!-- Action: Detect Highway button -->
+                    <button type="button" onclick="detectHighway()"
+                        class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-lg transition-colors flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-arrows-rotate text-[11px]"></i> Refresh Highway Detection
+                    </button>
+                </div>
+
+                <!-- Trip Start / End Actions -->
+                <div class="pt-2">
+                    <button id="btnStartTrip" onclick="startTrip()"
+                        class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play"></i> Start Highway Trip
+                    </button>
+
+                    <button id="btnEndTrip" onclick="endTrip()"
+                        class="w-full py-3 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm rounded-xl shadow-md hover:shadow-lg transition-all items-center justify-center gap-2 hidden">
+                        <i class="fa-solid fa-flag-checkered"></i> End Trip &amp; Pay Toll
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Trip Live Telemetry Card -->
+            <div id="activeTripCard" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4 opacity-50 pointer-events-none transition-all">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <h2 class="text-sm font-extrabold text-slate-800">Live Trip Telemetry</h2>
+                    </div>
+                    <span id="tripTimer" class="font-mono text-xs font-bold bg-slate-900 text-emerald-400 px-2 py-0.5 rounded-md">
+                        00:00:00
+                    </span>
+                </div>
+
+                <!-- Metric Gauges -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Distance Traveled</span>
+                        <div class="text-xl font-black text-slate-800 font-mono mt-1">
+                            <span id="tripDistance">0.00</span> <span class="text-xs font-normal text-slate-500">km</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Accrued Toll</span>
+                        <div class="text-xl font-black text-emerald-600 font-mono mt-1">
+                            ₹<span id="tripToll">0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Current Speed</span>
+                        <div class="text-xl font-black text-slate-800 font-mono mt-1">
+                            <span id="currentSpeed">0</span> <span class="text-xs font-normal text-slate-500">km/h</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                        <span class="text-[10px] uppercase font-bold text-slate-400">Max Peak Speed</span>
+                        <div class="text-xl font-black text-amber-600 font-mono mt-1">
+                            <span id="maxSpeed">0</span> <span class="text-xs font-normal text-slate-500">km/h</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Violations Alert Container -->
+                <div id="liveAlertBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
+                    <div class="font-bold flex items-center gap-1.5 text-rose-700">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <span>Highway Safety / Fraud Alert Flagged!</span>
+                    </div>
+                    <p id="liveAlertMsg" class="text-[11px] text-rose-600 leading-snug">Telemetry violation recorded.</p>
+                </div>
+
+                <!-- Simulation Stepper Button (For Demo Mode during active trip) -->
+                <div id="simStepper" class="pt-1">
+                    <button type="button" onclick="simulateStep(4.5)"
+                        class="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-forward-step"></i> Simulate Driving Forward (+4.5 km)
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Interactive Leaflet Map & Recent History (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+
+            <!-- Route Map Card -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot text-emerald-600"></i>
+                        <h2 class="text-sm font-extrabold text-slate-800">Live Highway Trajectory &amp; Geofence Map</h2>
+                    </div>
+                    <span class="text-[11px] text-slate-400 font-mono" id="coordDisplay">17.3850° N, 78.4867° E</span>
+                </div>
+
+                <div id="map" class="w-full h-80 sm:h-96 rounded-xl border border-slate-200 shadow-inner"></div>
+
+                <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+                    <span><i class="fa-solid fa-hand-pointer mr-1"></i> In Demo Mode, click anywhere on map to drop vehicle marker</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live GNSS Track</span>
+                </div>
+            </div>
+
+            <!-- Route Intelligence Cards: Dangerous Spots & Food Stops -->
+            <div id="routeIntelligenceSection" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <!-- Dangerous Spots Card -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-200 space-y-3">
+                    <div class="flex items-center justify-between border-b border-rose-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            </span>
+                            <div>
+                                <h3 class="text-xs font-black text-rose-900">Dangerous Spots Ahead</h3>
+                                <p class="text-[10px] text-rose-600 font-semibold">Stay active &amp; alert at these blackspots</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded-full font-mono" id="dangerCountBadge">0 Spots</span>
+                    </div>
+                    <div id="dangerousSpotsList" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        <!-- Injected via JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Food Spots & Dhabas Card -->
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-amber-200 space-y-3">
+                    <div class="flex items-center justify-between border-b border-amber-100 pb-2.5">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i class="fa-solid fa-utensils"></i>
+                            </span>
+                            <div>
+                                <h3 class="text-xs font-black text-amber-900">Highway Food Spots &amp; Dhabas</h3>
+                                <p class="text-[10px] text-amber-600 font-semibold">Verified rest stops &amp; dhabas nearby</p>
+                            </div>
+                        </div>
+                        <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full font-mono" id="foodCountBadge">0 Spots</span>
+                    </div>
+                    <div id="foodSpotsList" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        <!-- Injected via JavaScript -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Trip History Table -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-slate-600"></i>
+                        Recent Trips &amp; Toll Receipts
+                    </h2>
+                    <button onclick="loadTripHistory()" class="text-xs text-emerald-600 hover:text-emerald-700 font-bold flex items-center gap-1">
+                        <i class="fa-solid fa-rotate-right"></i> Refresh
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-400 uppercase font-bold text-[10px] border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 px-3">Trip ID</th>
+                                <th class="py-2.5 px-3">Highway</th>
+                                <th class="py-2.5 px-3">Distance</th>
+                                <th class="py-2.5 px-3">Toll</th>
+                                <th class="py-2.5 px-3">Status</th>
+                                <th class="py-2.5 px-3 text-right">Receipt</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTableBody" class="divide-y divide-slate-100">
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-slate-400">Loading trips...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Vehicle Registration Modal -->
+<div id="vehicleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-5 animate-in fade-in zoom-in duration-150">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+            <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                <i class="fa-solid fa-car text-emerald-600"></i> Register New Vehicle
+            </h3>
+            <button onclick="closeVehicleModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <form id="vehicleForm" onsubmit="submitVehicle(event)" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">License Plate Number</label>
+                <input type="text" id="regPlate" required placeholder="e.g. KA05MN9988"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono font-bold uppercase focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Vehicle Classification</label>
+                <select id="regType" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold focus:ring-2 focus:ring-emerald-500">
+                    <option value="car">Car / Jeep / Van (Standard 1.0x)</option>
+                    <option value="truck">Commercial Truck (Heavy 2.5x)</option>
+                    <option value="bus">Commercial Bus (Passenger 2.0x)</option>
+                    <option value="motorcycle">Two-Wheeler / Bike (0.5x)</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">FASTag Tag ID</label>
+                <input type="text" id="regFastag" placeholder="Leave empty for auto-generated"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Initial Wallet Balance (₹)</label>
+                <input type="number" id="regBalance" value="1500" min="100" step="50"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono font-bold focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeVehicleModal()" class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700">Cancel</button>
+                <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold shadow transition-colors">
+                    Save Vehicle
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Toll Receipt Modal -->
+<div id="paymentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 space-y-4">
+        <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Demo toll checkout</p>
+            <h3 class="text-xl font-black text-slate-900 mt-1">Pay ₹<span id="paymentAmount">0.00</span></h3>
+            <p class="text-xs text-slate-500 mt-1"><span id="paymentHighway"></span> · <span id="paymentPlate"></span></p>
+        </div>
+        <div class="mx-auto w-48 h-48 border rounded-xl p-2 bg-white">
+            <img id="paymentQr" class="w-full h-full" alt="Sample QR code for demo toll payment">
+        </div>
+        <p class="text-[11px] text-center text-amber-700 bg-amber-50 rounded-lg p-2">Sample QR only. No real money is transferred. Enter the exact toll amount below to simulate payment.</p>
+        <label class="block text-xs font-bold text-slate-700">Amount paid (₹)
+            <input id="paymentAmountInput" type="number" min="0" step="0.01" class="mt-1 w-full border rounded-lg px-3 py-2 text-sm" placeholder="Enter exact toll amount">
+        </label>
+        <p id="paymentError" class="hidden text-xs text-rose-600"></p>
+        <div class="flex gap-2">
+            <button onclick="closePaymentModal()" class="flex-1 px-4 py-2 text-xs font-bold text-slate-600 border rounded-lg">Cancel</button>
+            <button onclick="submitDemoPayment()" class="flex-1 px-4 py-2 text-xs font-bold text-white bg-emerald-600 rounded-lg">Confirm demo payment</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toll Receipt Modal -->
+<div id="receiptModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4 animate-in fade-in zoom-in duration-150">
+        <div class="flex justify-between items-center border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center">
+                    <i class="fa-solid fa-receipt text-sm"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-800">Ministry of Road Transport &amp; Highways</h3>
+                    <p class="text-[10px] text-slate-500">National Highways Authority of India (NHAI)</p>
+                </div>
+            </div>
+            <button onclick="closeReceiptModal()" class="text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div id="receiptContent" class="space-y-4 text-xs font-sans">
+            <!-- Populated via Javascript -->
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-between items-center">
+            <span class="text-[10px] text-slate-400 font-mono">Status: Electronic Paid</span>
+            <button onclick="window.print()" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> Print Receipt
+            </button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/driver.js', v=3) }}"></script>
+{% endblock %}

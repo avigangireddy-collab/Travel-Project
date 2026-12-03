@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GPS Highway Tolling & Tracking{% endblock %}</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        #map, #govt-map {
+            z-index: 10;
+        }
+        .pulse-beacon {
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+    {% block head %}{% endblock %}
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Brand / Logo -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-md">
+                        <i class="fa-solid fa-satellite-dish text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-lg sm:text-xl tracking-tight text-white flex items-center gap-2">
+                            GeoToll <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full border border-emerald-500/30">GNSS AI</span>
+                        </span>
+                        <p class="text-[10px] text-slate-400 hidden sm:block">Automated GPS Highway Tolling & Enforcement</p>
+                    </div>
+                </div>
+
+                <!-- Navigation Links / User Session -->
+                {% if session.user_id %}
+                <div class="flex items-center space-x-3 sm:space-x-4">
+                    {% if session.role == 'government' %}
+                    <span class="bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-halved"></i> Govt Portal
+                    </span>
+                    {% else %}
+                    <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                        <i class="fa-solid fa-car-side"></i> Driver Mode
+                    </span>
+                    {% endif %}
+
+                    <!-- User Name & Logout -->
+                    <div class="flex items-center space-x-2 border-l border-slate-700 pl-3">
+                        <div class="text-right hidden sm:block">
+                            <p class="text-xs font-bold text-slate-200">{{ session.full_name }}</p>
+                            <p class="text-[10px] text-slate-400">@{{ session.username }}</p>
+                        </div>
+                        <a href="{{ url_for('logout') }}" title="Logout" class="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <a href="{{ url_for('login_page') }}" class="px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                        Sign In
+                    </a>
+                    <a href="{{ url_for('register_page') }}" class="px-3.5 py-1.5 text-xs font-bold text-slate-900 bg-emerald-400 hover:bg-emerald-300 rounded-lg shadow-sm transition-colors flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-plus text-[10px]"></i>
+                        <span>Register Driver</span>
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+        <p>GeoToll GNSS Highway Tolling & Surveillance System &bull; Powered by Python Flask &amp; Google Gemini AI</p>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

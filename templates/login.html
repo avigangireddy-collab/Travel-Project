@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}Sign In - GeoToll GNSS Highway System{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex flex-col justify-center items-center py-6 px-4">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 space-y-6">
+        
+        <!-- Header -->
+        <div class="text-center space-y-2">
+            <div class="inline-flex p-3 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-inner">
+                <i class="fa-solid fa-satellite text-3xl"></i>
+            </div>
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">GeoToll GNSS Portal</h1>
+            <p class="text-xs text-slate-500">Sign in to your Driver Mobile Portal or Government Surveillance Dashboard</p>
+        </div>
+
+        {% if success %}
+        <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl p-3.5 flex items-start gap-2.5 shadow-sm">
+            <i class="fa-solid fa-circle-check text-emerald-600 text-base mt-0.5 flex-shrink-0"></i>
+            <div>
+                <strong class="font-bold">Success!</strong>
+                <p class="mt-0.5">{{ success }}</p>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-3 flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation text-rose-500 text-base flex-shrink-0"></i>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
+
+        <!-- Register New Driver Banner -->
+        <div class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-xl p-4 text-white shadow-md flex items-center justify-between gap-3">
+            <div class="space-y-0.5">
+                <div class="flex items-center gap-1.5">
+                    <span class="bg-white/20 text-white text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full">New User</span>
+                    <h3 class="text-xs font-black">Register as Driver</h3>
+                </div>
+                <p class="text-[11px] text-emerald-100">Create driver account, onboard vehicle &amp; get instant FASTag balance</p>
+            </div>
+            <a href="{{ url_for('register_page') }}"
+                class="px-3.5 py-2 bg-white text-emerald-800 hover:bg-emerald-50 font-bold text-xs rounded-lg shadow-sm hover:shadow transition-all flex items-center gap-1.5 whitespace-nowrap flex-shrink-0">
+                <i class="fa-solid fa-user-plus text-[10px]"></i>
+                <span>Register Driver</span>
+            </a>
+        </div>
+
+        <!-- 1-Click Demo Login Buttons Section -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold tracking-wider uppercase text-slate-500 flex items-center gap-1.5">
+                    <i class="fa-solid fa-bolt text-amber-500"></i> 1-Click Demo Logins
+                </span>
+                <span class="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-medium">Instant Access</span>
+            </div>
+
+            <!-- Demo Driver Button -->
+            <button type="button" onclick="fillAndSubmitDemo('driver_demo', 'driver123')"
+                class="w-full text-left p-3 rounded-lg bg-white border border-slate-200 hover:border-emerald-500 hover:shadow-md transition-all group flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                        <i class="fa-solid fa-car"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-800">Demo Driver</h4>
+                        <p class="text-[11px] text-slate-500">Rajesh Kumar &bull; Car KA01AB1234</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-arrow-right-to-bracket text-slate-400 group-hover:text-emerald-600 group-hover:translate-x-1 transition-all"></i>
+            </button>
+
+            <!-- Demo Government Official Button -->
+            <button type="button" onclick="fillAndSubmitDemo('govt_demo', 'govt123')"
+                class="w-full text-left p-3 rounded-lg bg-white border border-slate-200 hover:border-blue-500 hover:shadow-md transition-all group flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                        <i class="fa-solid fa-building-columns"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-800">Demo Government Official</h4>
+                        <p class="text-[11px] text-slate-500">NHAI Surveillance &amp; Enforcement (Official Login Only)</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-arrow-right-to-bracket text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all"></i>
+            </button>
+        </div>
+
+        <div class="relative flex py-1 items-center">
+            <div class="flex-grow border-t border-slate-200"></div>
+            <span class="flex-shrink mx-4 text-[11px] text-slate-400 uppercase tracking-widest font-semibold">Or enter manually</span>
+            <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <!-- Credentials Form -->
+        <form method="POST" action="{{ url_for('login_page') }}" id="loginForm" class="space-y-4">
+            <div>
+                <label for="username" class="block text-xs font-bold text-slate-700 mb-1">Username</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <i class="fa-regular fa-user"></i>
+                    </span>
+                    <input type="text" id="username" name="username" required
+                        value="{{ default_username or '' }}"
+                        class="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50"
+                        placeholder="e.g. your driver username or driver_demo">
+                </div>
+            </div>
+
+            <div>
+                <label for="password" class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                    <input type="password" id="password" name="password" required
+                        class="w-full pl-9 pr-3 py-2.5 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50"
+                        placeholder="••••••••">
+                </div>
+            </div>
+
+            <button type="submit"
+                class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                <span>Sign In to Dashboard</span>
+                <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+        </form>
+
+        <div class="pt-2 text-center border-t border-slate-100">
+            <p class="text-xs text-slate-600">
+                Don't have an account yet? 
+                <a href="{{ url_for('register_page') }}" class="font-bold text-emerald-600 hover:text-emerald-700 hover:underline inline-flex items-center gap-1">
+                    <span>Register as Driver</span>
+                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </a>
+            </p>
+        </div>
+
+        <div class="bg-amber-50 rounded-xl p-3 border border-amber-200/80 text-[11px] text-amber-800 flex items-start gap-2">
+            <i class="fa-solid fa-lightbulb text-amber-600 mt-0.5"></i>
+            <div>
+                <strong>Tip:</strong> Clicking either of the 1-Click Demo buttons above will instantly fill credentials and sign you straight into the respective portal.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function fillAndSubmitDemo(username, password) {
+    document.getElementById('username').value = username;
+    document.getElementById('password').value = password;
+    // Highlight inputs briefly for smooth visual feedback
+    document.getElementById('username').classList.add('bg-emerald-100');
+    document.getElementById('password').classList.add('bg-emerald-100');
+    setTimeout(() => {
+        document.getElementById('loginForm').submit();
+    }, 200);
+}
+</script>
+{% endblock %}

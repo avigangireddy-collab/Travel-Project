@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block title %}Driver Registration - GeoToll GNSS Highway System{% endblock %}
+
+{% block content %}
+<div class="min-h-[85vh] flex flex-col justify-center items-center py-6 px-4">
+    <div class="max-w-lg w-full bg-white rounded-2xl shadow-xl border border-slate-200 p-8 space-y-6">
+        
+        <!-- Header -->
+        <div class="text-center space-y-2">
+            <div class="inline-flex p-3 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-inner">
+                <i class="fa-solid fa-id-card text-3xl"></i>
+            </div>
+            <h1 class="text-2xl font-black text-slate-800 tracking-tight">Driver Registration</h1>
+            <p class="text-xs text-slate-500">Create your GeoToll GNSS Driver Account &amp; Link your Vehicle</p>
+            <div class="inline-block bg-slate-100 text-slate-600 text-[10px] font-semibold px-2.5 py-1 rounded-full border border-slate-200">
+                <i class="fa-solid fa-circle-info text-emerald-600 mr-1"></i> Highway Driver Portal &bull; Government accounts are issued directly by NHAI
+            </div>
+        </div>
+
+        {% if error %}
+        <div class="bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl p-3 flex items-center gap-2">
+            <i class="fa-solid fa-circle-exclamation text-rose-500 text-base flex-shrink-0"></i>
+            <span>{{ error }}</span>
+        </div>
+        {% endif %}
+
+        <!-- Registration Form -->
+        <form method="POST" action="{{ url_for('register_page') }}" class="space-y-5">
+            
+            <!-- Step 1: Personal Credentials -->
+            <div class="space-y-3">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 border-b border-slate-100 pb-1.5">
+                    <i class="fa-regular fa-user text-emerald-600"></i> Driver Profile &amp; Login
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="full_name" class="block text-xs font-bold text-slate-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+                        <input type="text" id="full_name" name="full_name" required
+                            value="{{ form_data.full_name if form_data else '' }}"
+                            placeholder="e.g. Suresh Patel"
+                            class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50">
+                    </div>
+                    <div>
+                        <label for="phone" class="block text-xs font-bold text-slate-700 mb-1">Mobile Number</label>
+                        <input type="tel" id="phone" name="phone"
+                            value="{{ form_data.phone if form_data else '' }}"
+                            placeholder="+91 98765 01234"
+                            class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="username" class="block text-xs font-bold text-slate-700 mb-1">Driver Username <span class="text-rose-500">*</span></label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fa-solid fa-at text-xs"></i>
+                        </span>
+                        <input type="text" id="username" name="username" required
+                            value="{{ form_data.username if form_data else '' }}"
+                            placeholder="e.g. suresh_driver"
+                            class="w-full pl-8 pr-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50">
+                    </div>
+                    <span class="text-[10px] text-slate-400">This will be your sign-in username.</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="password" class="block text-xs font-bold text-slate-700 mb-1">Password <span class="text-rose-500">*</span></label>
+                        <input type="password" id="password" name="password" required minlength="4"
+                            placeholder="••••••••"
+                            class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50">
+                    </div>
+                    <div>
+                        <label for="confirm_password" class="block text-xs font-bold text-slate-700 mb-1">Confirm Password <span class="text-rose-500">*</span></label>
+                        <input type="password" id="confirm_password" name="confirm_password" required minlength="4"
+                            placeholder="••••••••"
+                            class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Vehicle & FASTag Details -->
+            <div class="space-y-3 pt-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 border-b border-slate-100 pb-1.5">
+                    <i class="fa-solid fa-car text-emerald-600"></i> Vehicle &amp; FASTag Onboarding
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="plate_number" class="block text-xs font-bold text-slate-700 mb-1">Vehicle Plate No. <span class="text-rose-500">*</span></label>
+                        <input type="text" id="plate_number" name="plate_number" required
+                            value="{{ form_data.plate_number if form_data else '' }}"
+                            placeholder="e.g. DL01AB9999"
+                            class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm uppercase font-mono font-bold bg-slate-50/50">
+                    </div>
+                    <div>
+                        <label for="vehicle_type" class="block text-xs font-bold text-slate-700 mb-1">Vehicle Class</label>
+                        <select id="vehicle_type" name="vehicle_type"
+                            class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50 font-medium">
+                            <option value="car" {% if form_data and form_data.vehicle_type == 'car' %}selected{% endif %}>Car / Jeep / Van (₹2.40/km)</option>
+                            <option value="truck" {% if form_data and form_data.vehicle_type == 'truck' %}selected{% endif %}>Heavy Truck (₹6.00/km)</option>
+                            <option value="bus" {% if form_data and form_data.vehicle_type == 'bus' %}selected{% endif %}>Commercial Bus (₹4.80/km)</option>
+                            <option value="motorcycle" {% if form_data and form_data.vehicle_type == 'motorcycle' %}selected{% endif %}>Motorcycle (₹0.80/km)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="fastag_id" class="block text-xs font-bold text-slate-700 mb-1">FASTag / GNSS OBU ID <span class="text-slate-400 font-normal">(Optional)</span></label>
+                    <input type="text" id="fastag_id" name="fastag_id"
+                        value="{{ form_data.fastag_id if form_data else '' }}"
+                        placeholder="Auto-generated if left blank (e.g. FTAG-DL01AB9999)"
+                        class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent text-sm bg-slate-50/50">
+                    <span class="text-[10px] text-slate-400">All registered drivers automatically receive ₹1,500 initial virtual FASTag balance.</span>
+                </div>
+            </div>
+
+            <!-- Login behavior checkbox -->
+            <div class="pt-2 bg-emerald-50/60 border border-emerald-100 rounded-xl p-3">
+                <label class="flex items-center space-x-2.5 cursor-pointer">
+                    <input type="checkbox" name="auto_login" value="1" id="auto_login" checked
+                        class="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500">
+                    <span class="text-xs font-bold text-slate-700">Sign in directly to Driver Dashboard after registration</span>
+                </label>
+                <p class="text-[11px] text-slate-500 pl-6.5 mt-0.5">Uncheck if you want to test manual login with your new credentials on the sign-in page.</p>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit"
+                class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                <i class="fa-solid fa-user-plus text-xs"></i>
+                <span>Complete Registration &amp; Activate Driver Portal</span>
+            </button>
+        </form>
+
+        <!-- Back to Login Links -->
+        <div class="pt-3 text-center space-y-2 border-t border-slate-100">
+            <p class="text-xs text-slate-600">
+                Already have a driver account? 
+                <a href="{{ url_for('login_page') }}" class="font-bold text-emerald-600 hover:text-emerald-700 hover:underline">
+                    Sign In here
+                </a>
+            </p>
+            <p class="text-[11px] text-slate-400">
+                Need instant testing? 
+                <a href="{{ url_for('login_page') }}" class="text-slate-600 hover:text-slate-800 underline">
+                    Use 1-Click Demo Login
+                </a>
+            </p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
